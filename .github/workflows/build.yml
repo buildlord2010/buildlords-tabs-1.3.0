@@ -21,8 +21,28 @@ jobs:
         with:
           gradle-version: 9.8.0
 
-      - name: Dosya yapısını göster
-        run: find src -type f | sort
+      - name: Dosyaları doğru klasörlere yerleştir
+        run: |
+          JAVA_DIR=src/main/java/dev/buildlord/tabs
+          RES_DIR=src/main/resources
+          ASSET_DIR=src/main/resources/assets/buildlords_tabs
+          mkdir -p "$JAVA_DIR" "$ASSET_DIR" tools
+
+          place() {  # dosya_adı hedef_klasör
+            p=$(find . -type f -name "$1" -not -path "./.git/*" -not -path "./build/*" -not -path "./.gradle/*" -not -path "./$2/*" | head -1)
+            if [ -n "$p" ]; then mv -f "$p" "$2/"; echo "taşındı: $p -> $2/"; fi
+          }
+          for n in BuildLordsModMenu BuildLordsTabs EditorOps EditorScreen SettingsScreen TabConfig TabInfo ToolDefs ToolHandler; do
+            place "$n.java" "$JAVA_DIR"
+          done
+          place fabric.mod.json "$RES_DIR"
+          place data.json "$ASSET_DIR"
+          place icon.png "$ASSET_DIR"
+          place generate_data.py tools
+
+          echo "---- dosya yapısı ----"
+          find src -type f | sort
+          test -f "$JAVA_DIR/BuildLordsTabs.java" || { echo "HATA: BuildLordsTabs.java bulunamadı"; exit 1; }
 
       - name: Derle
         run: gradle build --no-daemon --stacktrace
@@ -32,7 +52,7 @@ jobs:
           ls -l build/libs
           for j in build/libs/*.jar; do
             echo "== $j"
-            unzip -l "$j" | grep -E "fabric.mod.json|BuildLordsTabs.class|ToolHandler.class|icon.png|data.json" || true
+            unzip -l "$j" | grep -E "fabric.mod.json|BuildLordsTabs.class|ToolHandler.class|EditorScreen.class|icon.png|data.json" || true
             unzip -l "$j" | grep -q " fabric.mod.json" || { echo "HATA: fabric.mod.json jar içinde yok"; exit 1; }
           done
 
