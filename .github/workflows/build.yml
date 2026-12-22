@@ -1,0 +1,43 @@
+name: Jar derle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 25 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Gradle kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.8.0
+
+      - name: Dosya yapısını göster
+        run: find src -type f | sort
+
+      - name: Derle
+        run: gradle build --no-daemon --stacktrace
+
+      - name: Jar içeriğini kontrol et
+        run: |
+          ls -l build/libs
+          for j in build/libs/*.jar; do
+            echo "== $j"
+            unzip -l "$j" | grep -E "fabric.mod.json|BuildLordsTabs.class|ToolHandler.class|icon.png|data.json" || true
+            unzip -l "$j" | grep -q " fabric.mod.json" || { echo "HATA: fabric.mod.json jar içinde yok"; exit 1; }
+          done
+
+      - name: Jar dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuildLords-Tabs-jar
+          path: build/libs/*.jar
